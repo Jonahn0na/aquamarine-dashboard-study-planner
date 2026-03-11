@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Study Planner Dashboard</title>
+<style>
+body{font-family:Arial;background:#191919;color:white;margin:0;padding:20px}
+.card{background:#2a2a2a;padding:20px;border-radius:10px;margin-bottom:20px}
+input,button{padding:8px;margin:5px;border:none;border-radius:6px}
+button{background:#444;color:white;cursor:pointer}
+ul{list-style:none;padding:0}
+li{padding:6px 0}
+</style>
+</head>
+<body>
+
+<div class="card" id="login">
+<h2>Login</h2>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+
+<div id="app" style="display:none">
+<div class="card">
+<h2 id="welcome"></h2>
+<input id="taskTitle" placeholder="New Task">
+<button onclick="addTask()">Add Task</button>
+<ul id="tasks"></ul>
+</div>
+</div>
+
+<script>
+let currentUser=null;
+
+async function login(){
+  const username=document.getElementById("user").value.trim();
+  const password=document.getElementById("pass").value.trim();
+
+  const res=await fetch("/login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({username,password})
+  });
+
+  if(res.ok){
+    currentUser=await res.json();
+    document.getElementById("login").style.display="none";
+    document.getElementById("app").style.display="block";
+    document.getElementById("welcome").innerText=
+      currentUser.role.toUpperCase()+": "+currentUser.username;
+    loadTasks();
+  }else{
+    alert("Invalid Login");
+  }
+}
+
+async function addTask(){
+  const title=document.getElementById("taskTitle").value;
+  await fetch("/add-task",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({user_id:currentUser.id,title})
+  });
+  document.getElementById("taskTitle").value="";
+  loadTasks();
+}
+
+async function loadTasks(){
+  const res=await fetch("/tasks/"+currentUser.id);
+  const data=await res.json();
+  const list=document.getElementById("tasks");
+  list.innerHTML="";
+  data.forEach(t=>{
+    const li=document.createElement("li");
+    li.innerText=t.title+" ("+t.status+")";
+    list.appendChild(li);
+  });
+}
+</script>
+
+</body>
+</html>
